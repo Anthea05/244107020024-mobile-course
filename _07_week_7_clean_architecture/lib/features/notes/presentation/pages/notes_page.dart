@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
 import '../providers/notes_providers.dart'; // Sesuaikan nama file providermu
 
 class NotesPage extends ConsumerWidget {
@@ -17,10 +18,7 @@ class NotesPage extends ConsumerWidget {
           itemCount: notes.length,
           itemBuilder: (context, index) {
             final note = notes[index];
-            return ListTile(
-              title: Text(note.title),
-              subtitle: Text(note.body),
-            );
+            return ListTile(title: Text(note.title), subtitle: Text(note.body));
           },
         ),
         loading: () => const Center(child: CircularProgressIndicator()),
