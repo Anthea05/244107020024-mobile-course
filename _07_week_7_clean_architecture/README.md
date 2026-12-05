@@ -65,8 +65,8 @@ Fitur yang di-refactor secara penuh menjadi Clean Architecture: **Notes / Catata
 
 | Deskripsi | Screenshot |
 | :--- | :--- |
-| **UI Before Refactoring** | ![UI Before](screenshots/ui_before.png) |
-| **UI After Refactoring** (Identik) | ![UI After](screenshots/ui_after.png) |
+| **UI Before Refactoring** | ![UI Before](screenshots/ui_before.jpeg) |
+| **UI After Refactoring** (Identik) | ![UI After](screenshots/ui_after.jpeg) |
 | **Hasil Grep Sterilitas** (0 hasil) | ![Grep Sterilitas](screenshots/grep_results.png) |
 | **Unit Test Lulus** (Passed) | ![Unit Test](screenshots/unit_test.png) |
 | **Flutter Analyze Bersih** | ![Flutter Analyze](screenshots/flutter_analyze.png) |
