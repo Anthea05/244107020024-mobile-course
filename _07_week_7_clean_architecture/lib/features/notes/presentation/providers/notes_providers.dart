@@ -21,7 +21,6 @@ Future<Database> openNotesDb() async {
   );
 }
 
-
 // Data layer: database opener disuntikkan (mudah diganti fake saat test)
 final noteRepositoryProvider = Provider<NoteRepository>((ref) {
   return NoteRepositoryImpl(openDb: openNotesDb);
