@@ -158,12 +158,15 @@ class _ChatScreenState extends State<ChatScreen> {
                           ?.copyWith(color: colors.onSurfaceVariant),
                     ),
                   )
-                : ListView.builder(
-                    controller: _scrollController,
-                    padding: const EdgeInsets.symmetric(vertical: 12),
-                    itemCount: _messages.length,
-                    itemBuilder: (context, index) =>
-                        _buildMessage(context, _messages[index]),
+                : RepaintBoundary(
+                    child: ListView.builder(
+                      controller: _scrollController,
+                      padding: const EdgeInsets.symmetric(vertical: 12),
+                      addRepaintBoundaries: false,
+                      itemCount: _messages.length,
+                      itemBuilder: (context, index) =>
+                          _ChatMessageBubble(message: _messages[index]),
+                    ),
                   ),
           ),
           SafeArea(
@@ -173,16 +176,11 @@ class _ChatScreenState extends State<ChatScreen> {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Align(
+                  const Align(
                     alignment: Alignment.centerLeft,
                     child: Padding(
-                      padding: const EdgeInsets.only(bottom: 8),
-                      child: Text(
-                        'Jangan kirim NIK, nomor telepon, atau data pribadi '
-                        'sensitif ke AI.',
-                        style: Theme.of(context).textTheme.bodySmall
-                            ?.copyWith(color: colors.onSurfaceVariant),
-                      ),
+                      padding: EdgeInsets.only(bottom: 8),
+                      child: _PrivacyWarning(),
                     ),
                   ),
                   Row(
@@ -200,8 +198,10 @@ class _ChatScreenState extends State<ChatScreen> {
                             hintText: 'Tulis pesan...',
                             filled: true,
                             fillColor: colors.surfaceContainerHighest,
-                            border: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(24),
+                            border: const OutlineInputBorder(
+                              borderRadius: BorderRadius.all(
+                                Radius.circular(24),
+                              ),
                               borderSide: BorderSide.none,
                             ),
                             contentPadding: const EdgeInsets.symmetric(
@@ -227,8 +227,32 @@ class _ChatScreenState extends State<ChatScreen> {
       ),
     );
   }
+}
 
-  Widget _buildMessage(BuildContext context, _ChatMessage message) {
+class _PrivacyWarning extends StatelessWidget {
+  const _PrivacyWarning();
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return DefaultTextStyle.merge(
+      style: Theme.of(context).textTheme.bodySmall
+          ?.copyWith(color: colors.onSurfaceVariant),
+      child: const Text(
+        'Jangan kirim NIK, nomor telepon, atau data pribadi '
+        'sensitif ke AI.',
+      ),
+    );
+  }
+}
+
+class _ChatMessageBubble extends StatelessWidget {
+  const _ChatMessageBubble({required this.message});
+
+  final _ChatMessage message;
+
+  @override
+  Widget build(BuildContext context) {
     if (!message.isUser && message.text.isEmpty && !message.isLoading) {
       return const SizedBox.shrink();
     }
@@ -241,43 +265,47 @@ class _ChatScreenState extends State<ChatScreen> {
         ? colors.onPrimaryContainer
         : colors.onSurface;
 
-    return Align(
-      alignment: message.isUser ? Alignment.centerRight : Alignment.centerLeft,
-      child: ConstrainedBox(
-        constraints: BoxConstraints(
-          maxWidth: MediaQuery.sizeOf(context).width * 0.8,
-        ),
-        child: Container(
-          margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 5),
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-          decoration: BoxDecoration(
-            color: bubbleColor,
-            borderRadius: BorderRadius.only(
-              topLeft: const Radius.circular(18),
-              topRight: const Radius.circular(18),
-              bottomLeft: Radius.circular(message.isUser ? 18 : 4),
-              bottomRight: Radius.circular(message.isUser ? 4 : 18),
-            ),
+    return RepaintBoundary(
+      child: Align(
+        alignment: message.isUser
+            ? Alignment.centerRight
+            : Alignment.centerLeft,
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+            maxWidth: MediaQuery.sizeOf(context).width * 0.8,
           ),
-          child: message.isLoading
-              ? Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    SizedBox.square(
-                      dimension: 16,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                        color: textColor,
+          child: Container(
+            margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 5),
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+            decoration: BoxDecoration(
+              color: bubbleColor,
+              borderRadius: BorderRadius.only(
+                topLeft: const Radius.circular(18),
+                topRight: const Radius.circular(18),
+                bottomLeft: Radius.circular(message.isUser ? 18 : 4),
+                bottomRight: Radius.circular(message.isUser ? 4 : 18),
+              ),
+            ),
+            child: message.isLoading
+                ? Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      SizedBox.square(
+                        dimension: 16,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: textColor,
+                        ),
                       ),
-                    ),
-                    const SizedBox(width: 10),
-                    Text(
-                      'Menyiapkan jawaban...',
-                      style: TextStyle(color: textColor),
-                    ),
-                  ],
-                )
-              : Text(message.text, style: TextStyle(color: textColor)),
+                      const SizedBox(width: 10),
+                      Text(
+                        'Menyiapkan jawaban...',
+                        style: TextStyle(color: textColor),
+                      ),
+                    ],
+                  )
+                : Text(message.text, style: TextStyle(color: textColor)),
+          ),
         ),
       ),
     );
