@@ -180,3 +180,12 @@ Output Mentah Review AISaran: Empty state bisa muncul sebelum catatan selesai di
 | 1 | `lib/main.dart` (baris 104, 138, 274) | Memisahkan flag loading (`_isLoadingNotes`) agar teks *"Belum ada catatan lokal"* tidak berkedip sebelum SQLite selesai memuat data. | **Terima** | Valid secara UX dan mencegah *race condition* visual pada state awal sebelum `getAllNotes()` selesai dieksekusi. |
 | 2 | `lib/domain/usecases/filter_notes_by_title.dart` & `main.dart` | Memindahkan entity `Note` ke domain layer murni dan migrasi penuh seluruh halaman dari `globalNoteRepo` ke `ProviderScope` Riverpod. | **Tolak** | Cakupan praktikum membatasi perubahan pada fitur pencarian tanpa merombak arsitektur repository warisan Minggu 5 (`globalNoteRepo`). Mengubah seluruh struktur berisiko merusak fitur CRUD/sinkronisasi yang sudah berjalan. |
 | 3 | `test/widget_test.dart` (baris 16) | Menguji langsung widget halaman utama (`OfflineFirstHomePage`) dibandingkan widget simulasi `StatefulBuilder` agar *wiring* input ke hasil filter teruji nyata. | **Terima** | Dikonfirmasi dari pembacaan `widget_test.dart`; pengujian langsung terhadap halaman nyata memastikan `TextField` pencarian benar-benar terhubung dengan daftar catatan dan *empty state*. |
+
+
+## Tabel Usulan vs Keputusan (AI Challenge)
+
+| No | File / Bagian | Usulan / Temuan Review AI | Keputusan | Alasan Teknis & Bukti |
+| :--- | :--- | :--- | :--- | :--- |
+| 1 | `lib/domain/usecases/filter_notes.dart` | Fungsi filter awal belum menormalisasi spasi (`.trim()`) dan huruf kapital (`.toLowerCase()`) | **Terima + Refactor** | Dibuktikan gagal pada unit test `test/search_filter_test.dart` sebelum diperbaiki; setelah ditambah `.trim().toLowerCase()`, test lulus. |
+| 2 | `lib/main.dart` (UI Header & Search) | Row judul `"Daftar Catatan"` dan tombol `"+ Tambah"` mengalami overflow 9.0 px serta `TextEditingController` perlu di-`dispose()` | **Terima** | Terbukti dari indikator overflow pada layar HP saat uji manual dan inspeksi lifecycle widget; diperbaiki dengan `Expanded` dan `dispose()`. |
+| 3 | `lib/data/repositories/note_repository.dart` | AI menyarankan query SQL `WHERE title LIKE ?` langsung ke SQLite setiap kali teks search berubah | **Tolak** | Dataset catatan lokal berukuran kecil dan sudah dimuat di state memori; memfilter di fungsi murni layer `domain` jauh lebih cepat, bebas I/O berulang, dan mudah diuji unit test tanpa mocking SQLite. |
