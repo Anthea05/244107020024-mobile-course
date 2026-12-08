@@ -59,7 +59,7 @@ flutter test
 
 # 5. Jalankan aplikasi pada perangkat Android atau emulator
 flutter run
-
+```
 ## Dokumentasi & Bukti Pengujian
 
 | No | Tahap / Skenario Pengujian | Keterangan Hasil | Bukti Screenshot |
@@ -67,5 +67,5 @@ flutter run
 | 1 | **Pull Request Merged (#1)** | PR kecil (`feat/notes-input-validation`) berisi deskripsi *Masalah, Solusi, Cara Uji* berhasil di-merge ke branch utama. | <img src="screenshots/01-pr-merged.png" alt="Pull Request Merged" width="250"> |
 | 2 | **GitHub Actions CI Hijau** | Workflow `.github/workflows/ci.yml` otomatis menjalankan `flutter analyze` dan `flutter test` dengan status lulus. | <img src="screenshots/02-ci-green.png" alt="GitHub Actions CI Green" width="250"> |
 | 3 | **Static Analysis & Unit Test** | Output terminal lokal menunjukkan `No issues found!` pada `flutter analyze` dan `All tests passed!` pada `flutter test`. | <img src="screenshots/03-analyze-test-green.png" alt="Flutter Analyze dan Test" width="250"> |
-| 4 | **Uji Manual: Validasi Input Kosong** | Saat pengguna menekan tombol **Simpan** dengan kolom judul kosong/spasi, pesan error validasi muncul dan data ditolak. | <img src="screenshots/04-app-validation-error.png" alt="Validasi Error" width="250"> |
-| 5 | **Uji Manual: Simpan Input Valid** | Saat kolom judul dan isi catatan diisi dengan valid, catatan baru berhasil disimpan ke SQLite dan tampil di daftar. | <img src="screenshots/05-app-validation-success.png" alt="Validasi Sukses" width="250"> |
+| 4 | **Uji Manual: Validasi Input Kosong** | Saat pengguna menekan tombol **Simpan** dengan kolom judul kosong/spasi, pesan error validasi muncul dan data ditolak. | <img src="screenshots/04-app-validation-error.jpeg" alt="Validasi Error" width="250"> |
+| 5 | **Uji Manual: Simpan Input Valid** | Saat kolom judul dan isi catatan diisi dengan valid, catatan baru berhasil disimpan ke SQLite dan tampil di daftar. | <img src="screenshots/05-app-validation-success.jpeg" alt="Validasi Sukses" width="250"> |
