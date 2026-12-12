@@ -24,8 +24,7 @@ void main() {
                     key: const Key('note-search-field'),
                     onChanged: (value) => setState(() => query = value),
                   ),
-                  if (filteredNotes.isEmpty)
-                    NoteSearchEmptyState(query: query),
+                  if (filteredNotes.isEmpty) NoteSearchEmptyState(query: query),
                 ],
               ),
             );
