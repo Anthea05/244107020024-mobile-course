@@ -37,3 +37,19 @@ final notesProvider = FutureProvider<List<Note>>((ref) async {
   if (result.failure != null) throw Exception(result.failure!.message);
   return result.notes;
 });
+
+final addNoteProvider =
+    Provider<Future<String?> Function({required String title, String body})>((
+      ref,
+    ) {
+      return ({required String title, String body = ''}) async {
+        final result = await ref
+            .read(noteRepositoryProvider)
+            .addNote(title: title, body: body);
+        if (result.failure != null) {
+          return result.failure!.message;
+        }
+        ref.invalidate(notesProvider);
+        return null;
+      };
+    });
