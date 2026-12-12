@@ -60,4 +60,12 @@ flutter test
 # 5. Jalankan aplikasi pada perangkat Android atau emulator
 flutter run
 
+## Dokumentasi & Bukti Pengujian
 
+| No | Tahap / Skenario Pengujian | Keterangan Hasil | Bukti Screenshot |
+| :---: | :--- | :--- | :---: |
+| 1 | **Pull Request Merged (#1)** | PR kecil (`feat/notes-input-validation`) berisi deskripsi *Masalah, Solusi, Cara Uji* berhasil di-merge ke branch utama. | ![Pull Request Merged](screenshots/01-pr-merged.png) |
+| 2 | **GitHub Actions CI Hijau** | Workflow `.github/workflows/ci.yml` otomatis menjalankan `flutter analyze` dan `flutter test` dengan status lulus. | ![GitHub Actions CI Green](screenshots/02-ci-green.png) |
+| 3 | **Static Analysis & Unit Test** | Output terminal lokal menunjukkan `No issues found!` pada `flutter analyze` dan `All tests passed!` pada `flutter test`. | ![Flutter Analyze dan Test](screenshots/03-analyze-test-green.png) |
+| 4 | **Uji Manual: Validasi Input Kosong** | Saat pengguna menekan tombol **Simpan** dengan kolom judul kosong/spasi, pesan error validasi muncul dan data ditolak. | ![Validasi Error](screenshots/04-app-validation-error.png) |
+| 5 | **Uji Manual: Simpan Input Valid** | Saat kolom judul dan isi catatan diisi dengan valid, catatan baru berhasil disimpan ke SQLite dan tampil di daftar. | ![Validasi Sukses](screenshots/05-app-validation-success.png) |
