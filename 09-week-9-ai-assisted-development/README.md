@@ -1,43 +1,74 @@
-# Laporan Praktikum 3: Cache-First dan Antrean Sync (Offline-First)
- 
-**Topik:** Local Storage & Offline-First Architecture (Minggu 5)  
+# Week 09 — AI-Assisted Development / Vibe Coding
+
+## Deskripsi Fitur
+
+Penambahan fitur **pencarian judul catatan secara real-time (*real-time search*)** beserta tampilan ***empty state*** apabila judul catatan yang dicari tidak ditemukan pada aplikasi *offline-first notes*. Pengembangan dilakukan mengikuti siklus **AI-Assisted Development** (`Prompt -> Generate -> Verify -> Test -> Refactor -> Explain`).
 
 ---
 
-Terdapat tiga fitur utama yang diimplementasikan:
-1. **Cache-First Read untuk Data API (`/posts` JSONPlaceholder):**
-   - Menampilkan data dari basis data lokal (tabel `cached_posts`) seketika saat aplikasi dibuka agar tampilan tidak kosong (*blank*) ketika perangkat sedang offline.
-2. **Sinkronisasi Catatan Kotor (*Dirty Notes*):**
-   - Setiap catatan baru atau perubahan yang dibuat secara lokal ditandai dengan flag status kotor (`dirty = 1`).
-   - Fitur `syncNotes` menyimulasikan proses *batch upload* ke server dengan jeda waktu (`Duration(seconds: 1)`), kemudian menandai seluruh catatan menjadi bersih (`dirty = 0`) setelah simulasi berhasil.
-3. **Simulasi Offline Deterministik (`forceOffline`):**
-   - Fitur toggle switch pada UI untuk memutus interaksi jaringan secara terisolasi tanpa bergantung pada konektivitas fisik perangkat atau Wi-Fi kelas.
+## Tech Stack & Arsitektur
 
----
-## 3. Langkah Observasi dan Hasil Pengujian
-
-Seluruh hasil tangkapan layar pengujian disimpan di direktori `screenshots/`:
-
-| Nomor | Nama File | Deskripsi Pengujian |
-| :---: | :--- | :--- |
-| **1** | `C:\Users\amodi\Videos\Semester 5\Pemrograman Mobile\244107020024-mobile-course\_05_week_5_local_storage_offline_first\screenshots\1.png` | Keadaan awal saat aplikasi dimuat pertama kali dan menginisialisasi basis data SQLite. |
-| **2** | `C:\Users\amodi\Videos\Semester 5\Pemrograman Mobile\244107020024-mobile-course\_05_week_5_local_storage_offline_first\screenshots\2.png` | Switch `forceOffline` diaktifkan. Tombol sinkronisasi ditekan saat offline dan menampilkan pesan penolakan bahwa sinkronisasi tidak dapat berjalan. |
-| **3** | `C:\Users\amodi\Videos\Semester 5\Pemrograman Mobile\244107020024-mobile-course\_05_week_5_local_storage_offline_first\screenshots\3.png` | Catatan baru ditambahkan saat offline. Sistem menandai catatan dengan chip **Dirty** dan *badge counter* pada ikon sinkronisasi bertambah secara deterministik. |
-| **4** | `C:\Users\amodi\Videos\Semester 5\Pemrograman Mobile\244107020024-mobile-course\_05_week_5_local_storage_offline_first\screenshots\4.png` | Switch `forceOffline` dinonaktifkan kembali. Tombol sinkronisasi dijalankan, proses simulasi selesai, status catatan beralih ke **Synced**, dan *badge counter* kembali ke **0**. |
-| **5** | `C:\Users\amodi\Videos\Semester 5\Pemrograman Mobile\244107020024-mobile-course\_05_week_5_local_storage_offline_first\screenshots\5.png` | No Issues Found saat pengecek an flutter analyze|
+- **Framework & Bahasa:** Flutter & Dart
+- **Local Storage:** SQLite (`sqflite`) & `shared_preferences`
+- **Routing:** `go_router`
+- **Arsitektur:** Pemisahan layer (`presentation -> domain <- data`), di mana logika penyaringan catatan diisolasi sebagai fungsi murni pada `lib/domain/usecases/` tanpa ketergantungan pada widget Flutter maupun SQLite.
 
 ---
 
-1. Mengapa daftar catatan tidak boleh disimpan di SharedPreferences? Apa yang rusak jika aturan ini dilanggar? 
-SharedPreferences didesain untuk key-value store data primitif kecil (boolean, string, int). Data disimpan dalam satu file XML (Android) atau plist (iOS) yang dibaca seluruhnya ke dalam memori (in-memory map). 
-konsekuensi pelanggaran: Tidak bisa melakukan sorting, Tidak memiliki transaksi atomik (ACID).
-2. Kapan cache-first cukup, dan kapan Anda membutuhkan strategi lain (misalnya network-first)? 
-Cache-First:Data yang jarang berubah (statis/semi-statis) atau toleran terhadap sedikit keterlambatan update (eventual consistency)
-Network-First: Data yang menuntut akurasi mutlak dan bersifat real-time atau transaksional, misalnya harga saham/kripto, ketersediaan tiket bioskop/pesawat, saldo dompet digital, atau status pembayaran.
-3. Bagaimana dirty flag berubah menjadi antrean sync tanpa memblokir UI? Kapan antrean terpisah (tabel outbox) menjadi perlu? 
-Saat user membuat/mengedit catatan, data langsung di-commit ke SQLite dengan status dirty = 1. Operasi ini instan (<5 ms), sehingga UI langsung merender pembaruan tanpa menunggu respon network.
+## Ringkasan Prompt & Dokumentasi AI
 
-Proses syncNotes() dieksekusi secara asinkron di background menggunakan Future atau isolate terpisah.
-- Kapan Tabel Outbox (Antrean Terpisah) Diperlukan: Ketika operasi tidak hanya berupa upsert data utuh, melainkan rangkaian mutasi granular yang memiliki urutan kronologis ketat (misal: INSERT, lalu UPDATE title, lalu DELETE).
-4. Bagian mana dari rekomendasi AI yang Anda tolak, dan mengapa?
-Penggunaan SharedPreferences untuk menampung cache postingan: Ditolak karena cache postingan JSONPlaceholder berjumlah puluhan hingga ratusan item yang lebih tepat dan aman dipelihara di tabel SQLite terpisah (cached_posts).
+Penyusunan instruksi ke AI menggunakan struktur **Prompt 5 Slot** (*Peran, Konteks, Tugas, Batas, Output*) dengan melampirkan konteks nyata dari `pubspec.yaml`, model `Note`, serta potongan UI daftar catatan tanpa menyertakan kredensial sensitif.
+
+- Dokumentasi lengkap prompt, output mentah pertama AI, temuan bug/verifikasi, dan tabel keputusan **AI Challenge** tersedia di: [`docs/ai-log.md`](docs/ai-log.md)
+
+---
+
+## Cara Menjalankan & Pengujian
+
+```bash
+# 1. Unduh seluruh dependencies
+flutter pub get
+
+# 2. Jalankan aplikasi pada emulator atau perangkat fisik
+flutter run
+
+# 3. Jalankan static analysis dan automated tests
+flutter analyze
+flutter test
+```
+
+---
+
+## Bukti Hasil Pengujian
+
+### 1. Static Analysis & Automated Test (`flutter analyze` + `flutter test`)
+
+| Verifikasi Terminal (`No issues found!` & `All tests passed!`) |
+| :---: |
+| <img src="screenshots/04-analyze-test-green.png" alt="Hasil flutter analyze dan flutter test" width="600"> |
+
+### 2. Uji Manual Fitur Pencarian pada Aplikasi
+
+| Query Kosong (Semua Catatan) | Query Cocok | Query Tidak Cocok (Empty State) |
+| :---: | :---: | :---: |
+| <img src="screenshots/01-search-empty-query.jpeg" alt="Query kosong" width="220"> | <img src="screenshots/02-search-match.jpeg" alt="Query cocok" width="220"> | <img src="screenshots/03-search-empty-state.jpeg" alt="Empty state" width="220"> |
+
+---
+
+## Refleksi Minggu 9
+
+### 1. Satu halusinasi/bug AI yang ditemukan dan cara membuktikannya
+
+AI menghasilkan tata letak header daftar catatan yang memicu `RenderFlex overflow` sebesar 9.0 pixels di sisi kanan layar, serta kondisi empty state awal yang sempat muncul sebelum proses pemuatan data asinkron dari SQLite selesai. Hal ini dibuktikan melalui pengujian langsung pada perangkat Android dan inspeksi kode saat tahap code review.
+
+### 2. Prompt yang paling membantu dan perubahannya
+
+Prompt dengan format 5 Slot paling membantu setelah dipertegas pada bagian **Batas** agar AI tidak memanggil SQLite/`NoteRepository` langsung dari dalam widget dan memisahkan logika filtering ke fungsi murni di layer domain.
+
+### 3. Satu refactor yang dilakukan pada kode AI
+
+Memisahkan flag loading khusus pemuatan catatan lokal (`_isLoadingNotes`) agar empty state tidak berkedip sebelum SQLite selesai memuat data, merapikan header daftar catatan menggunakan `Expanded` agar bebas overflow, serta mengubah widget test agar menguji langsung halaman utama aplikasi dibandingkan widget simulasi `StatefulBuilder`.
+
+### 4. Keputusan terima/tolak yang paling sulit
+
+Menolak saran review AI untuk merombak seluruh struktur entitas `Note` dan migrasi penuh `globalNoteRepo` ke `ProviderScope` Riverpod di seluruh halaman. Meskipun secara arsitektur ideal, perubahan menyeluruh tersebut berada di luar cakupan fitur pencarian dan berisiko merusak alur CRUD serta sinkronisasi yang sudah berjalan stabil dari praktikum sebelumnya.
