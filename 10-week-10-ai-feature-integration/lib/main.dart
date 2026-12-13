@@ -2,12 +2,14 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'ai/ai_service.dart';
 import 'data/local/db.dart';
 import 'data/local/note.dart';
 import 'data/local/post.dart';
 import 'data/repositories/note_repository.dart';
 import 'data/sync.dart';
 import 'domain/usecases/filter_notes_by_title.dart';
+import 'features/chat_screen.dart';
 import 'presentation/pages/note_detail_page.dart';
 import 'presentation/widgets/note_search_empty_state.dart';
 import 'presentation/widgets/note_tile.dart';
@@ -31,6 +33,10 @@ final GoRouter _router = GoRouter(
             final id = int.tryParse(state.pathParameters['id'] ?? '') ?? 0;
             return NoteDetailPage(noteId: id, noteRepo: globalNoteRepo);
           },
+        ),
+        GoRoute(
+          path: 'chat',
+          builder: (context, state) => const ChatScreen(),
         ),
       ],
     ),
@@ -216,6 +222,88 @@ class _OfflineFirstHomePageState extends State<OfflineFirstHomePage> {
     await prefs.setBool('is_dark_mode', !isDark);
   }
 
+  Future<void> _showApiKeyDialog() async {
+    final aiService = AiService();
+    final controller = TextEditingController();
+
+    try {
+      final hasSavedApiKey = await aiService.hasApiKey();
+      if (!mounted) return;
+
+      final apiKey = await showDialog<String>(
+        context: context,
+        builder: (dialogContext) {
+          var obscureApiKey = true;
+
+          return StatefulBuilder(
+            builder: (context, setDialogState) => AlertDialog(
+              title: const Text('Pengaturan API Key Gemini'),
+              content: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    hasSavedApiKey
+                        ? 'API key sudah tersimpan. Masukkan key baru untuk menggantinya.'
+                        : 'Masukkan API key Gemini untuk menggunakan Asisten AI.',
+                  ),
+                  const SizedBox(height: 16),
+                  TextField(
+                    controller: controller,
+                    autofocus: true,
+                    obscureText: obscureApiKey,
+                    onChanged: (_) => setDialogState(() {}),
+                    decoration: InputDecoration(
+                      labelText: 'API key',
+                      border: const OutlineInputBorder(),
+                      suffixIcon: IconButton(
+                        tooltip: obscureApiKey ? 'Tampilkan key' : 'Sembunyikan key',
+                        icon: Icon(
+                          obscureApiKey ? Icons.visibility : Icons.visibility_off,
+                        ),
+                        onPressed: () => setDialogState(
+                          () => obscureApiKey = !obscureApiKey,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.of(dialogContext).pop(),
+                  child: const Text('Batal'),
+                ),
+                FilledButton(
+                  onPressed: controller.text.trim().isEmpty
+                      ? null
+                      : () => Navigator.of(dialogContext).pop(
+                          controller.text.trim(),
+                        ),
+                  child: const Text('Simpan'),
+                ),
+              ],
+            ),
+          );
+        },
+      );
+
+      if (apiKey == null) return;
+      await aiService.saveApiKey(apiKey);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('API key Gemini berhasil disimpan.')),
+      );
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Gagal menyimpan API key: $error')),
+      );
+    } finally {
+      controller.dispose();
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final isDark = themeNotifier.value == ThemeMode.dark;
@@ -267,6 +355,31 @@ class _OfflineFirstHomePageState extends State<OfflineFirstHomePage> {
               icon: const Icon(Icons.sync),
               onPressed: _handleSync,
             ),
+          ),
+          PopupMenuButton<String>(
+            tooltip: 'Pengaturan dan lainnya',
+            onSelected: (value) {
+              if (value == 'api_key') _showApiKeyDialog();
+              if (value == 'refresh') _refreshAll();
+            },
+            itemBuilder: (context) => const [
+              PopupMenuItem(
+                value: 'api_key',
+                child: ListTile(
+                  leading: Icon(Icons.key),
+                  title: Text('API Key Gemini'),
+                  contentPadding: EdgeInsets.zero,
+                ),
+              ),
+              PopupMenuItem(
+                value: 'refresh',
+                child: ListTile(
+                  leading: Icon(Icons.refresh),
+                  title: Text('Muat Ulang'),
+                  contentPadding: EdgeInsets.zero,
+                ),
+              ),
+            ],
           ),
           const SizedBox(width: 8),
         ],
@@ -400,10 +513,11 @@ class _OfflineFirstHomePageState extends State<OfflineFirstHomePage> {
                 ],
               ),
             ),
-      floatingActionButton: FloatingActionButton(
-        tooltip: 'Muat Ulang',
-        onPressed: _refreshAll,
-        child: const Icon(Icons.refresh),
+      floatingActionButton: FloatingActionButton.extended(
+        tooltip: 'Buka Asisten AI',
+        onPressed: () => context.push('/chat'),
+        icon: const Icon(Icons.auto_awesome),
+        label: const Text('Asisten AI'),
       ),
     );
   }
