@@ -1,39 +1,61 @@
-# Minggu 12: Pengujian dan Jaminan Kualitas (Testing & Quality Assurance)
+# Minggu 13: CI/CD dan Otomatisasi (GitHub Actions)
 
-## 1. Strategi & Skenario Pengujian
-Pengujian pada aplikasi catatan berbasis Flutter dibagi menjadi tiga lapisan utama untuk memastikan keandalan logika bisnis, tampilan antarmuka, dependensi asinkron, serta alur pengguna secara *end-to-end*:
+## 1. Ringkasan Pipeline & Bukti Eksekusi
+Pipeline Continuous Integration dan Continuous Delivery (CI/CD) dikonfigurasi menggunakan **GitHub Actions** pada file `.github/workflows/week13-ci-cd.yml` untuk mengotomatiskan verifikasi kualitas kode hingga pembuatan artefak rilis Android secara konsisten setiap kali ada perubahan pada branch `main` atau *pull request*[cite: 4, 11].
 
-| Jenis Pengujian | Cakupan Pengujian | Skenario yang Diuji (Sukses, Kasus Tepi, & Kegagalan) |
-| --------------- | ----------------- | ----------------------------------------------------- |
-| **Unit Test** | Validasi input & filter pencarian catatan | - **Sukses:** Judul catatan valid diterima dan filter pencarian mengembalikan catatan yang sesuai (*case-insensitive*).<br>- **Kasus Tepi (*Edge Case*):** Menolak judul string kosong (`""`) atau hanya spasi (`"   "`), serta menangani query pencarian kosong maupun tidak cocok. |
-| **Async & Fake Test** | Repository catatan & layanan AI (`FakeNoteRepository` & `FakeAiService`) | - **Sukses:** Mengembalikan daftar catatan dan respons AI secara asinkron tanpa menyentuh database/jaringan asli.<br>- **Kegagalan:** Memastikan *exception* saat database atau API gagal diteruskan dengan benar tanpa berubah diam-diam menjadi daftar kosong. |
-| **Widget Test** | Halaman daftar catatan & `ChatScreen` | - **Tampilan Awal & Input Invalid:** Memastikan halaman utama ter-render dengan benar serta form menolak penyimpanan saat judul catatan kosong.<br>- **Interaksi Sukses & Fallback Error:** Menambah catatan baru melalui UI hingga tampil di daftar, serta memverifikasi dialog fallback **"Layanan AI Sibuk"** muncul saat `FakeAiService` mengalami error. |
-| **Integration Test** | Alur utama aplikasi di perangkat Android (`integration_test/app_test.dart`) | Menjalankan aplikasi secara utuh pada perangkat Android (`RRCX2022CDP`), melakukan penambahan catatan baru, memverifikasi kemunculan item di daftar, dan menguji pencarian catatan. |
+- **Nama Workflow:** `Week 13 Flutter CI/CD` (`week13-ci-cd.yml`)
+- **Job Pipeline:** `ci_and_build_release_android` (`ubuntu-latest`)
+- **Commit Sukses (Hijau):** `91ea0d4` (`fix(week-13): restore and fix CI/CD workflow`)
+- **Artefak yang Dihasilkan:** `app-release.apk` dan `app-release.aab` (tersimpan selama 7 hari di tab **Actions** $\rightarrow$ **Artifacts**)
 
 ---
 
-## 2. Hasil Pengujian, Analisis Statis & Code Coverage
-- **`flutter analyze`**: **No issues found!** (Analisis statis bersih tanpa error maupun warning).
-- **`flutter test --coverage`**: **All tests passed!** (Seluruh unit test, fake repository test, dan widget test lulus, serta menghasilkan laporan cakupan pada `coverage/lcov.info`).
-- **`flutter test integration_test/app_test.dart -d RRCX2022CDP`**: **All tests passed!** (Pengujian integrasi *end-to-end* berhasil dijalankan pada perangkat Android).
-- **Temuan Belum Terselesaikan**: Pengujian integrasi pada fitur Chat AI eksternal masih menggunakan *fake/mock implementation* di lingkungan pengujian otomatis agar tidak bergantung pada koneksi internet maupun kuota harian API, serta mencegah risiko kebocoran API key.
+## 2. Pemeriksaan Otomatis yang Dijalankan
+Setiap eksekusi pipeline menjalankan tahapan berurutan berikut di dalam direktori `13-week-13-ci-cd-automation`:
+
+1. **`flutter pub get`**: Mengunduh dan memverifikasi seluruh dependensi proyek.
+2. **`dart format --output=none --set-exit-if-changed .`**: Memastikan seluruh kode Dart mematuhi standar pemformatan resmi.
+3. **`flutter analyze`**: Menjalankan analisis statis untuk mendeteksi potensi bug, peringatan linter, atau kesalahan tipe sebelum kode di-merge.
+4. **`flutter test`**: Menjalankan seluruh unit test dan widget test secara otomatis untuk mencegah regresi fitur.
+5. **`flutter build apk --release`**: Membangun paket instalasi Android (`app-release.apk`) untuk kebutuhan pengujian internal.
+6. **`flutter build appbundle --release`**: Membangun Android App Bundle (`app-release.aab`) sebagai format distribusi standar Google Play.
+7. **`actions/upload-artifact@v4`**: Mengunggah file APK dan AAB sebagai artefak yang dapat diunduh dan ditinjau langsung dari halaman *workflow run*.
 
 ---
 
-## 3. Dokumentasi Pengujian & Bukti Mesin Hijau
-| No | Tahapan / Skenario | Keterangan | Tangkapan Layar |
-| :-: | ------------------ | ---------- | :-------------: |
-| 1 | Unit & Fake Repository Test | Implementasi unit test dengan `group`, pola *Arrange-Act-Assert*, pengujian kasus tepi, serta *Fake Repository / Service* | ![Unit and Fake Test Code](screenshots/01-unit-fake-test-code.png) |
-| 2 | Integration Test (`app_test.dart`) | Eksekusi alur aplikasi *end-to-end* pada perangkat Android hingga seluruh skenario lulus (`All tests passed!`) | ![Integration Test Passed](screenshots/02-integration-test-passed.png) |
-| 3 | Unit & Widget Test + Coverage | Eksekusi `flutter test --coverage` dengan seluruh pengujian lulus dan pembuatan laporan cakupan `coverage/lcov.info` | ![Unit Widget Test Coverage](screenshots/03-unit-widget-test-coverage.png) |
-| 4 | Analisis Statis (`flutter analyze`) | Hasil pemeriksaan kualitas kode statis menggunakan `flutter analyze` bersih tanpa issue (`No issues found!`) | ![Flutter Analyze Green](screenshots/04-analyze-green.png) |
+## 3. Rencana Versi Berikutnya (Semantic Versioning)
+Pengelolaan versi mengikuti format `MAJOR.MINOR.PATCH+BUILD_NUMBER` pada `pubspec.yaml` yang dihubungkan dengan Git Tag pada commit yang telah lulus pemeriksaan pipeline[cite: 11]:
+
+- **Versi Saat Ini:** `1.0.0+1`
+- **Rencana Versi Berikutnya:** `1.1.0+2` (Tag rilis: `v1.1.0`)
+  - **Alasan Kenaikan `MINOR` (`1.0.0` $\rightarrow$ `1.1.0`):** Menambahkan otomatisasi pipeline CI/CD untuk pengujian dan pembuatan artefak rilis tanpa merusak kompatibilitas fitur yang sudah ada.
+  - **Kenaikan `BUILD_NUMBER` (`+1` $\rightarrow$ `+2`):** Memastikan nomor build selalu bertambah untuk setiap paket rilis APK/AAB baru yang dihasilkan[cite: 11].
 
 ---
 
-## 4. Refleksi
-1. **Bug apa yang paling mungkin terlewat tanpa pengujian yang Anda tulis?**
-   Bug pada kasus tepi (*edge cases*) seperti pengguna menyimpan catatan dengan judul berisi spasi saja (`"   "`), pencarian huruf besar/kecil yang tidak konsisten, serta kegagalan asinkron dari API/database yang diam-diam tertelan menjadi daftar kosong tanpa memberi pesan peringatan atau *fallback* kepada pengguna.
-2. **Bagian mana yang perlu fake, dan bagaimana fake itu membuat pengujian lebih konsisten?**
-   Bagian akses penyimpanan lokal dan layanan eksternal (`NoteRepository` dan `AiService`) perlu diganti dengan *fake implementation*. Dengan *fake*, pengujian berjalan cepat dan deterministik tanpa bergantung pada koneksi jaringan, latensi server, atau status database perangkat, sekaligus memudahkan simulasi kondisi error (seperti timeout atau API key kosong).
-3. **Apa perbedaan nilai yang diberikan pengujian widget dan pengujian integrasi pada fitur Anda?**
-   Pengujian widget memverifikasi perilaku komponen UI secara terisolasi (seperti validasi form input dan kemunculan dialog error) dengan waktu eksekusi sangat singkat tanpa memerlukan perangkat fisik/emulator, sedangkan pengujian integrasi memastikan seluruh lapisan aplikasi (UI, *state management*, navigasi, dan penyimpanan data) terhubung dan bekerja selaras dalam satu alur nyata pengguna dari awal hingga akhir.
+## 4. Risiko Keamanan yang Masih Perlu Ditangani
+Meskipun proses build APK dan AAB sudah berjalan otomatis, masih terdapat beberapa aspek keamanan yang perlu ditangani sebelum aplikasi dirilis ke publik:
+
+1. **Pengelolaan Android Signing Keystore Produksi:** Artefak rilis saat ini belum ditandatangani dengan *release keystore* produksi. File `.jks` / `.keystore`, password keystore, dan alias harus disimpan terenkripsi menggunakan **GitHub Actions Secrets** serta hanya diinjeksikan pada workflow rilis terbatas (tidak pernah di-commit ke repository dan tidak dijalankan pada *pull request* dari fork)[cite: 11].
+2. **Proteksi Kredensial & API Key Klien:** Konfigurasi yang disuntikkan saat compile melalui `--dart-define` dapat diekstrak dari berkas APK/AAB hasil kompilasi[cite: 11]. Kredensial sensitif harus tetap disimpan di sisi server atau diamankan melalui *secure storage* / pembatasan *API key* berdasarkan SHA-1 sertifikat aplikasi dan *package name*.
+3. **Pembatasan Izin Workflow (`permissions`):** Workflow dibatasi dengan prinsip *least privilege* (`contents: read`) agar runner tidak memiliki akses tulis ke repository tanpa kebutuhan eksplisit[cite: 11].
+
+---
+
+## 5. Dokumentasi Tangkapan Layar (Screenshots)
+| No | Tahapan CI/CD | Keterangan | Tangkapan Layar |
+| :-: | ------------- | ---------- | :-------------: |
+| 1 | Pemeriksaan Lokal (`Local Check`) | Eksekusi `dart format`, `flutter analyze`, dan `flutter test` di terminal lokal lulus bersih sebelum push | ![Local Check Green](screenshots/01-local-check-green.png) |
+| 2 | Konfigurasi Workflow YAML | Kode `.github/workflows/week13-ci-cd.yml` yang mengatur trigger, pengujian otomatis, build APK/AAB, dan upload artifact | ![Workflow YAML Code](screenshots/02-workflow-yaml-code.png) |
+| 3 | Eksekusi GitHub Actions Hijau | Seluruh tahapan job `ci_and_build_release_android` pada commit `91ea0d4` lulus dengan status hijau | ![GitHub Actions Green](screenshots/03-github-actions-green.png) |
+| 4 | Artefak APK & AAB Tersimpan | Daftar artefak rilis (`APK` dan `AAB`) yang berhasil diunggah dan siap diunduh di bagian **Artifacts** GitHub Actions | ![GitHub Artifacts APK AAB](screenshots/04-github-artifacts-apk-aab.png) |
+
+---
+
+## 6. Refleksi
+1. **Masalah apa yang ditemukan otomatis sebelum perubahan di-merge?**
+   Perbedaan format penulisan kode (`dart format`), peringatan analisis statis atau *unused imports/variables* (`flutter analyze`), kegagalan regresi pada logika unit maupun widget (`flutter test`), serta kegagalan kompilasi Android Gradle saat membangun APK/AAB dapat terdeteksi secara otomatis sebelum kode masuk ke branch `main`.
+2. **Informasi apa yang Anda butuhkan untuk menyelidiki build yang gagal?**
+   Nama job dan langkah (*step*) spesifik yang berstatus gagal, pesan error lengkap beserta *stack trace* pada log runner GitHub Actions, kode keluar (*exit code*) proses, hash commit yang memicu workflow, serta versi Flutter SDK/Java/Gradle yang digunakan pada lingkungan runner.
+3. **Bagian mana yang masih perlu persetujuan atau pemeriksaan manual sebelum rilis?**
+   Verifikasi fungsional langsung pada perangkat Android fisik menggunakan artefak APK/AAB yang diunduh, peninjauan izin aplikasi (*AndroidManifest permissions*), penandatanganan digital (*release signing*) dengan keystore produksi, kelengkapan aset/metadata toko aplikasi, serta persetujuan akhir (*manual approval*) sebelum unggah ke Google Play Console.
