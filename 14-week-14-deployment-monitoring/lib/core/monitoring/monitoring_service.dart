@@ -70,12 +70,11 @@ class MonitoringService {
   }
 
   Map<String, Object> _analyticsParams(Map<String, Object?> params) {
-    return params.map((key, value) => MapEntry(key, value)).where((entry) {
-      return entry.value is String || entry.value is num;
-    }).fold(<String, Object>{}, (result, entry) {
-      result[entry.key] = entry.value as Object;
-      return result;
-    });
+    return Map<String, Object>.fromEntries(
+      params.entries
+          .where((entry) => entry.value is String || entry.value is num)
+          .map((entry) => MapEntry(entry.key, entry.value as Object)),
+    );
   }
 
   String _sanitize(String value) {
